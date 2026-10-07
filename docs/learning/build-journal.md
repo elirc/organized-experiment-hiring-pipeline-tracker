@@ -105,3 +105,21 @@ What a new developer should learn from this stage:
 - build verification matters even when lint passes
 - shared helper contracts are high-leverage and easy to get wrong
 - docs should describe the repo as it actually exists now
+
+## Stage 6 (2026-10-06): Docs verification pass
+
+What changed:
+- every file under `src/` was re-read and each docs claim compared with the code; no source code was changed
+- machine-specific absolute links in six docs were replaced with repo-relative links
+- claims corrected in place: "compensation filtered before render" (it is hidden in the screen, `decisions-screen.tsx:81`, while the mapper passes it through, `get-decisions-page-data.ts:32`); "client components used intentionally" (there are none); "validation at transport boundaries" and "slices own schemas and tests" (none exist); lint/build described as "automated" (no CI)
+- new findings documented: dashboard activity sorted by display string (a real ordering bug), role-only compensation access, a duplicated "upcoming interviews" rule, seed-data contradictions, the load-everything snapshot
+- dependency-free checks run: the unmodified `permissions.ts`, `formatters.ts` and `hiring-dataset.ts` were imported into a scratch `node --test` file (Node 22, type stripping) alongside copied mapper logic — 8/8 passed. `npm run lint`/`build` were not run (nothing installed)
+- added a Goal/**Check** exercise ladder, a findings-based review checklist, a worked review, debugging scenarios and an honesty-cap note on the expansion
+
+Why it matters:
+- Stage 5 says the docs were "updated after the code"; this stage found the docs still overstated the code in a security-relevant place. Type-checking cannot catch "the rule is applied in the wrong layer".
+
+What a new developer should learn from this stage:
+- a passing build proves types, not policies
+- check *where* a rule is applied, not only *that* it exists
+- the cheapest verification for pure logic is a tiny `node --test` file over the real data

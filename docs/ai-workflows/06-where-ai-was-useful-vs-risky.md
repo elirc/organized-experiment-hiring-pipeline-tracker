@@ -35,3 +35,13 @@ Do not trust AI by default when changing:
 - `src/features/shared/server/*`
 - permission behavior
 - persistence boundaries
+
+## Second concrete example (found 2026-10-06)
+
+The first example above was caught by the build. These were not, because they are type-correct:
+
+- **Permission applied in the wrong layer.** The decisions mapper passes `compensationBand` to the screen for every role (`src/features/decisions/server/get-decisions-page-data.ts:32`); the screen hides it (`src/features/decisions/components/decisions-screen.tsx:81`). Meanwhile the README and architecture docs — also AI-assisted — stated that compensation is "filtered before render". The code and the docs were each plausible; together they were inconsistent, and nobody compared them line by line.
+- **Sorting a display string.** `get-dashboard-page-data.ts:78` sorts formatted times, so "9:30 AM" ranks above "12:05 PM". The kind of bug that reads fine and renders wrong.
+- **Overstated UI copy.** `notes-screen.tsx:37` and `:43` describe a workflow-scoped policy that `permissions.ts:8-10` does not implement.
+
+Lesson for this repo: add **"claims vs code"** to the supervision list. When AI writes or edits docs or UI copy about permissions, require a `file:line` for each claim and check it.

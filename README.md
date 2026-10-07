@@ -19,6 +19,16 @@ This codebase is meant to do two jobs at the same time:
 1. Show a realistic feature-first monolith for workflow-heavy CRUD.
 2. Train a newer engineer to read a real codebase by following deliberate file interactions instead of guessing.
 
+## Verified status (2026-10-06)
+
+Checked by reading every file under `src/` and running dependency-free logic checks (see `docs/architecture/08-testing-strategy-notes.md`):
+
+- **Read-only.** There is no create, update or delete path anywhere: six pages and one `GET` route handler (`src/app/api/workspace/route.ts:6`). "CRUD" in this README describes the domain, not the code.
+- **No authentication.** The current user is the constant `"user_jordan"` (`src/features/shared/server/current-user.ts:5`), a recruiter. `/api/workspace` answers anyone.
+- **Note visibility is enforced on the server** — `canViewNote` runs inside the notes mapper before data reaches the screen (`src/features/notes/server/get-notes-page-data.ts:15-26`). Verified.
+- **Compensation visibility is *not* enforced on the server.** The decisions mapper always includes `compensationBand` (`src/features/decisions/server/get-decisions-page-data.ts:32`); the screen hides it (`src/features/decisions/components/decisions-screen.tsx:81`). Because every component is a server component (no file in the repo has `"use client"`), the band is not sent to the browser today — but the rule lives in the view, not in the data shaping that the docs describe.
+- **No tests, no validation layer.** `package.json:5-10` has `dev`, `build`, `start`, `lint` only; there is no test runner and no schema library.
+
 ## How the app is structured
 
 The read path is intentionally simple:
@@ -219,9 +229,12 @@ For compensation data:
 3. [src/features/decisions/server/get-decisions-page-data.ts](./src/features/decisions/server/get-decisions-page-data.ts) shapes what the page sees
 4. the decision screen renders only what was approved
 
+Correction (verified 2026-10-06): step 3 does **not** remove the band. The mapper computes `canViewCompensation` (`get-decisions-page-data.ts:22`) and also copies `compensationBand` into every row unconditionally (`:32`). Step 4 is where the hiding actually happens: `canViewCompensation && decision.compensationBand ? ... : "Compensation hidden or not set"` (`decisions-screen.tsx:81-89`). Also, `canViewCompensation` is role-only (`permissions.ts:12-18`): any hiring manager may see every band, including for roles they do not manage. The fix is one line in the mapper — `compensationBand: canView ? record.decision!.compensationBand : undefined` — plus a record check. Details in `docs/architecture/07-auth-and-permissions-notes.md`.
+
 The important lesson:
 - the UI is not the security boundary
 - server-side shaping is the security boundary
+- notes follow this rule today; compensation does not yet
 
 ## If you need to change something, where should you start?
 
@@ -271,7 +284,7 @@ The important lesson:
 - `JobPosting` is the open role.
 - `Application` is the workflow record connecting a candidate to a job.
 - `Interview`, `Assignment`, `Note`, `HiringDecision`, and `ActivityEvent` hang off the application.
-- Permissions are enforced in server-side mapping code before sensitive data reaches the UI.
+- Permissions are enforced in server-side mapping code before sensitive data reaches the UI — for notes. For compensation, the mapper passes the band through and the screen component hides it (see the correction above).
 
 ## Study plan
 
@@ -289,6 +302,8 @@ npm run lint
 npm run build
 npm run dev
 ```
+
+These were not re-run during the 2026-10-06 docs pass (no `node_modules` in the checkout; nothing was installed). Note that `lint` is defined as bare `eslint` (`package.json:9`) and that `next.config.ts:5` enables `reactCompiler: true` (with `babel-plugin-react-compiler` pinned at `1.0.0`, `package.json:21`).
 
 ## What to pay attention to as you read
 

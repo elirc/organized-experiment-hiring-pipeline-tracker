@@ -49,3 +49,23 @@ Best examples:
 - `docs/learning/how-to-study-this-codebase.md`
 - `docs/learning/file-reading-order.md`
 - `docs/architecture/04-data-flow-notes.md`
+
+## 2026-10-06: Verification pass over docs and code
+
+Decision:
+- run a single-agent, docs-only pass that re-reads every source file and checks each documented claim against specific lines; change no source code
+
+Reason:
+- the codebase is small (six mappers, one service, one policy file), so one reader can hold all of it; the risk being addressed was drift between docs and code, which needs one consistent view rather than parallel passes
+
+Method:
+- dependency-free verification: the pure modules were imported unmodified into a scratch `node --test` file with Node's type stripping; mapper logic was copied by hand; 8/8 checks passed
+- no installs, so `npm run lint` and `npm run build` were not run
+
+Effect on the repo:
+- corrected the compensation-filtering claim in the README and architecture docs, the "client components" and "validation" claims, and two feature READMEs
+- documented a real ordering bug on the dashboard and several policy questions (`docs/architecture/07-auth-and-permissions-notes.md`, P1-P6)
+- added exercises, a review checklist, debugging scenarios and an explicit honesty-cap note on how far the docs were expanded
+
+Lesson:
+- AI-assisted docs can be fluent, concrete (they cite real files) and still wrong about *where* a rule is applied; citing a file is not the same as citing the line that does the work
